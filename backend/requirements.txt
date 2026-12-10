@@ -1,63 +1,56 @@
 # Core
-fastapi==0.111.0
-uvicorn[standard]==0.30.1
-pydantic==2.7.4
-pydantic-settings==2.3.3
-python-jose[cryptography]==3.3.0
-passlib[bcrypt]==1.7.4
-python-multipart==0.0.9
-email-validator==2.1.0.post1
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+python-jose[cryptography]
+passlib[bcrypt]
+python-multipart
+email-validator
 
 # Database
-sqlalchemy==2.0.30
-alembic==1.13.1
-asyncpg==0.30.0
-aiosqlite==0.19.0
-psycopg2-binary==2.9.10
+sqlalchemy
+alembic
+asyncpg
+aiosqlite
+psycopg2-binary
 
 # Redis & Celery
-redis==5.0.1
-celery==5.4.0
+redis
+celery
 
 # File Processing
-python-docx==1.1.0
-python-pptx==1.0.2
-pypdf==4.2.0
-# Pillow: Render'da pillow o'rnatilayotganda build wheel xatoligi chiqyapti.
-# Sabab: pillow==10.3.0 Python 3.13 uchun wheelga ega emas, Render esa
-# yangi servisda Python 3.13/3.14 ni standart qiladi — pip manbadan build
-# qilishga urinib xato beradi. Yechim: pillow==11.3.0 (cp312/cp313 wheel bor).
-# API (PIL.Image.open) o'zgarmagan, kodga tegish shart emas.
-pillow==11.3.0
+python-docx
+python-pptx
+pypdf
+pillow
 
 # OCR
-pytesseract==0.3.10
+pytesseract
 
 # AI Providers
-httpx==0.27.0
-ollama==0.3.1
-groq==0.11.0
-google-generativeai==0.7.2
-huggingface-hub==0.23.2
+httpx
+ollama
+groq
+google-generativeai
+huggingface-hub
 
 # Vector Search: RAG hozir keyword-based (rag.py), embedding kutubxonalari
-# kerak bo'lganda qo'shiladi. faiss-cpu/numpy/pgvector bu yerda yo'q —
-# ular Python 3.13 da wheelga ega emas va Render buildni yiqitadi.
+# kerak bo'lganda qo'shiladi.
 
 # Utils
-python-slugify==8.0.4
-python-telegram-bot==21.4
-python-dotenv==1.0.1
-structlog==24.1.0
-prometheus-client==0.19.0
+python-slugify
+python-telegram-bot
+python-dotenv
+structlog
+prometheus-client
 
 # Testing
-pytest==8.2.2
-pytest-asyncio==0.23.6
-pytest-cov==5.0.0
-httpx==0.27.0
-faker==25.2.0
+pytest
+pytest-asyncio
+pytest-cov
+faker
 
 # Type checking
-mypy==1.10.0
-types-python-jose==3.3.0.20240506
+mypy
+types-python-jose
