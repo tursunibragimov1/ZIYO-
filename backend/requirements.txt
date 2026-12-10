@@ -22,7 +22,7 @@ celery==5.4.0
 # File Processing
 python-docx==1.1.0
 python-pptx==1.0.2
-pymupdf==1.23.26
+pypdf==4.2.0
 pillow==10.3.0
 
 # OCR

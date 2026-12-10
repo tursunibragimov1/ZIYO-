@@ -10,7 +10,7 @@ ZIYO+ is an AI-powered educational platform for Uzbek students with web and Tele
 - **Database**: PostgreSQL (production) / SQLite (local dev)
 - **ORM**: SQLAlchemy 2.0 + Alembic
 - **Auth**: JWT tokens, bcrypt password hashing
-- **File Processing**: python-docx, python-pptx, PyMuPDF
+- **File Processing**: python-docx, python-pptx, pypdf
 - **OCR**: Tesseract (local) with adapter pattern for alternatives
 - **AI**: Adapter pattern for multiple providers (free tiers prioritized)
 - **RAG**: Vector embeddings + pgvector (PostgreSQL) or FAISS (local)

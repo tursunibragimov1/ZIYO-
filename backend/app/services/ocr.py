@@ -1,4 +1,4 @@
-"""OCR adapter: PDF text extraction (PyMuPDF) + image OCR (Tesseract if installed).
+"""OCR adapter: PDF text extraction (pypdf) + image OCR (Tesseract if installed).
 
 Returns per-page text so questions keep their page_number. If Tesseract is not
 installed, image OCR raises a clear error instead of pretending to work.
@@ -13,13 +13,16 @@ settings = get_settings()
 
 def extract_pdf_pages(path: Path) -> list[tuple[int, str]]:
     try:
-        import fitz  # PyMuPDF
+        from pypdf import PdfReader
     except Exception as e:
-        raise RuntimeError(f"PyMuPDF o'rnatilmagan: {e}")
-    doc = fitz.open(str(path))
+        raise RuntimeError(f"pypdf o'rnatilmagan: {e}")
+    try:
+        reader = PdfReader(str(path))
+    except Exception as e:
+        raise RuntimeError(f"PDF o'qib bo'lmadi: {e}")
     pages = []
-    for i, page in enumerate(doc, start=1):
-        text = page.get_text().strip()
+    for i, page in enumerate(reader.pages, start=1):
+        text = (page.extract_text() or "").strip()
         if text:
             pages.append((i, text))
     return pages

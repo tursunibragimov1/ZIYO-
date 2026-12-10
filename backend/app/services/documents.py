@@ -1,6 +1,6 @@
 """Document generation: essay -> DOCX/PDF, presentation -> PPTX/PDF.
 
-Uses python-docx / python-pptx / PyMuPDF when available. If a library is
+Uses python-docx / python-pptx / pypdf when available. If a library is
 missing, falls back to a plain-text file with the same extension contract
 so local dev without optional deps still works (and is labelled honestly
 in the task output via ``format_fallback``).
@@ -55,24 +55,63 @@ def build_docx(title: str, ai: AIResult, dest: Path, meta: dict) -> dict:
         return info
 
 
+def _escape_pdf_text(text: str) -> bytes:
+    """Encode a line for a PDF literal string (WinAnsi/cp1252, escaped)."""
+    raw = text.encode("cp1252", errors="replace")
+    return raw.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+
+
 def build_pdf(title: str, ai: AIResult, dest: Path, meta: dict) -> dict:
     info = {"format": "pdf", "fallback": False}
     try:
-        import fitz  # PyMuPDF
+        from pypdf import PdfWriter
+        from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
-        doc = fitz.open()
-        page = doc.new_page()
-        y = 72
         lines = [title, "", f"Fan: {meta.get('subject') or '—'}", ""] + ai.text.split("\n")
+        wrapped: list[str] = []
         for line in lines:
-            for chunk in _wrap(line, 95):
-                if y > 770:
-                    page = doc.new_page()
-                    y = 72
-                page.insert_text((72, y), chunk, fontsize=11)
-                y += 16
-        doc.save(str(dest))
-        info["page_count"] = len(doc)
+            wrapped.extend(_wrap(line, 80))
+        per_page = 45
+        pages_lines = [wrapped[i:i + per_page] for i in range(0, len(wrapped), per_page)] or [[""]]
+
+        def _font(base: str) -> DictionaryObject:
+            font = DictionaryObject()
+            font.update({
+                NameObject("/Type"): NameObject("/Font"),
+                NameObject("/Subtype"): NameObject("/Type1"),
+                NameObject("/BaseFont"): NameObject(f"/{base}"),
+                NameObject("/Encoding"): NameObject("/WinAnsiEncoding"),
+            })
+            return font
+
+        writer = PdfWriter()
+        for page_index, page_lines in enumerate(pages_lines):
+            page = writer.add_blank_page(width=595, height=842)
+            fonts = DictionaryObject()
+            fonts[NameObject("/F1")] = _font("Helvetica")
+            fonts[NameObject("/F2")] = _font("Helvetica-Bold")
+            resources = DictionaryObject()
+            resources[NameObject("/Font")] = fonts
+            page[NameObject("/Resources")] = resources
+
+            if page_index == 0:
+                stream = bytearray(b"BT\n/F2 16 Tf\n20 TL\n72 770 Td\n")
+            else:
+                stream = bytearray(b"BT\n/F1 11 Tf\n14 TL\n72 770 Td\n")
+            for i, line in enumerate(page_lines):
+                if i > 0:
+                    stream += b"T*\n"
+                    if page_index == 0 and i == 1:
+                        stream += b"/F1 11 Tf\n14 TL\n"
+                stream += b"(" + _escape_pdf_text(line) + b") Tj\n"
+            stream += b"ET\n"
+            content = DecodedStreamObject()
+            content.set_data(bytes(stream))
+            page[NameObject("/Contents")] = writer._add_object(content)
+
+        with open(dest, "wb") as fh:
+            writer.write(fh)
+        info["page_count"] = len(pages_lines)
         info["word_count"] = len(ai.text.split())
         return info
     except Exception:
