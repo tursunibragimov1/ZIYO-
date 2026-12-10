@@ -4,11 +4,12 @@
 #
 # NOTE: AI providers (Ollama/Groq/Gemini/OpenRouter/HuggingFace) are called
 # over plain HTTPS with httpx (see app/services/ai/http_providers.py), so no
-# provider SDK is needed. google-generativeai / ollama / groq /
-# huggingface-hub were removed: they pulled grpcio/google-api-core and made
-# pip backtrack for a long time on Render. redis/celery/slugify/structlog/
-# prometheus-client/psycopg2-binary were also unused (async SQLAlchemy only:
-# asyncpg for PostgreSQL, aiosqlite for local SQLite).
+# provider SDK is needed. google-generativeai / google-genai / ollama / groq /
+# huggingface-hub / boto3 / stripe / sendgrid / pdfplumber were removed: they
+# are NOT imported anywhere in backend/app and pulled grpcio/google-api-core,
+# which made pip backtrack for a long time on Render. redis/celery/slugify/
+# structlog/prometheus-client/psycopg2-binary were also unused (async
+# SQLAlchemy only: asyncpg for PostgreSQL, aiosqlite for local SQLite).
 
 fastapi==0.115.6
 uvicorn==0.34.0

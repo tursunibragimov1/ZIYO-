@@ -6,8 +6,16 @@ on startup; otherwise create_all fallback (dev only).
 """
 import logging
 import os
+import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
+
+# Support both import paths: ``app.main:app`` (Root Directory = backend/)
+# and ``backend.app.main:app`` (Root Directory = repo root). The code below
+# imports ``app.…``, so make sure ``backend/`` is on sys.path either way.
+_BACKEND_DIR = Path(__file__).resolve().parents[1]
+if str(_BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(_BACKEND_DIR))
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware

@@ -3,10 +3,10 @@ ZIYO+ — Talabalar uchun sun’iy intellekt platformasi
 
 ## Render deploy
 
-- **Root Directory:** `backend`
+- **Root Directory:** repo root (empty) — `render.yaml` blueprint uses this; `backend/` also works (see Start)
 - **Python:** `3.12.8` — `.python-version` (repo root va `backend/`) pinlaydi; Render Environment da ham `PYTHON_VERSION=3.12.8` qo'ying.
-- **Build:** `pip install -r requirements.txt` (faqat production paketlar, hammasi `==` pinlangan; test/dev vositalar `backend/requirements-dev.txt` da)
-- **Start:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT` (FastAPI ilovasi `backend/app/main.py` dagi `app` o'zgaruvchisi; `main:app` emas — modul `app.main`)
+- **Build:** `pip install -r requirements.txt` (root fayl `backend/requirements.txt` ga yo'naltiradi; faqat production paketlar, hammasi `==` pinlangan; test/dev vositalar `backend/requirements-dev.txt` da)
+- **Start:** `uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT` (FastAPI ilovasi `backend/app/main.py` dagi `app` o'zgaruvchisi). Muqobil: Root Directory = `backend` bo'lsa `uvicorn app.main:app ...`, repo rootdan `uvicorn main:app ...` (root `main.py` shim) ham ishlaydi.
 - **Env:** `.env.example` dagi o'zgaruvchilarni Render Environment bo'limiga kiriting (`DATABASE_URL`, `SECRET_KEY` va h.k.).
 - Wheel/build xatosi chiqsa: **Clear build cache & deploy** qiling.
 

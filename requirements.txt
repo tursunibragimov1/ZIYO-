@@ -1,0 +1,4 @@
+# Root requirements — Render service with Root Directory = repo root
+# installs from here. The canonical pinned list lives in
+# backend/requirements.txt; keep the two in sync (this file just forwards).
+-r backend/requirements.txt
