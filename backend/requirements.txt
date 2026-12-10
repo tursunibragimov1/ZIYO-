@@ -11,9 +11,9 @@ email-validator==2.1.0.post1
 # Database
 sqlalchemy==2.0.30
 alembic==1.13.1
-asyncpg==0.29.0
+asyncpg==0.30.0
 aiosqlite==0.19.0
-psycopg2-binary==2.9.9
+psycopg2-binary==2.9.10
 
 # Redis & Celery
 redis==5.0.1
@@ -23,7 +23,9 @@ celery==5.4.0
 python-docx==1.1.0
 python-pptx==1.0.2
 pypdf==4.2.0
-pillow==10.3.0
+# Pillow 11.3.0: cp312/cp313 wheels mavjud (10.3.0 da cp313 wheel yo'q,
+# Render'da manbadan build xatosi beradi). API (PIL.Image.open) o'zgarmagan.
+pillow==11.3.0
 
 # OCR
 pytesseract==0.3.10
@@ -35,10 +37,9 @@ groq==0.11.0
 google-generativeai==0.7.2
 huggingface-hub==0.23.2
 
-# Vector Search
-pgvector==0.2.5
-faiss-cpu==1.8.0
-numpy==1.26.4
+# Vector Search: RAG hozir keyword-based (rag.py), embedding kutubxonalari
+# kerak bo'lganda qo'shiladi. faiss-cpu/numpy/pgvector bu yerda yo'q —
+# ular Python 3.13 da wheelga ega emas va Render buildni yiqitadi.
 
 # Utils
 python-slugify==8.0.4
