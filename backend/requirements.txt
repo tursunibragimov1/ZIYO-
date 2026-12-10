@@ -23,8 +23,11 @@ celery==5.4.0
 python-docx==1.1.0
 python-pptx==1.0.2
 pypdf==4.2.0
-# Pillow 11.3.0: cp312/cp313 wheels mavjud (10.3.0 da cp313 wheel yo'q,
-# Render'da manbadan build xatosi beradi). API (PIL.Image.open) o'zgarmagan.
+# Pillow: Render'da pillow o'rnatilayotganda build wheel xatoligi chiqyapti.
+# Sabab: pillow==10.3.0 Python 3.13 uchun wheelga ega emas, Render esa
+# yangi servisda Python 3.13/3.14 ni standart qiladi — pip manbadan build
+# qilishga urinib xato beradi. Yechim: pillow==11.3.0 (cp312/cp313 wheel bor).
+# API (PIL.Image.open) o'zgarmagan, kodga tegish shart emas.
 pillow==11.3.0
 
 # OCR
