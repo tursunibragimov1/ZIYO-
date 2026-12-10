@@ -1,0 +1,29 @@
+# Render Blueprint — ZIYO+ backend (FastAPI)
+# If you create the service manually in the dashboard instead of using this
+# blueprint, use the same values:
+#   Root Directory: backend
+#   Build Command:  pip install -r requirements.txt
+#   Start Command:  uvicorn app.main:app --host 0.0.0.0 --port $PORT
+#   PYTHON_VERSION=3.12.8  (also set as env var; .python-version pins it too)
+services:
+  - type: web
+    name: ziyo-backend
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: HUGGINGFACE_API_KEY
+        sync: false

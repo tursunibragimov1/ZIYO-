@@ -1,56 +1,31 @@
-# Core
-fastapi
-uvicorn[standard]
-pydantic
-pydantic-settings
-python-jose[cryptography]
-passlib[bcrypt]
-python-multipart
-email-validator
+# Production dependencies — pinned exact versions for Python 3.12 (Render).
+# Only packages actually imported by backend/app code are listed here.
+# Test/dev tools live in requirements-dev.txt.
+#
+# NOTE: AI providers (Ollama/Groq/Gemini/OpenRouter/HuggingFace) are called
+# over plain HTTPS with httpx (see app/services/ai/http_providers.py), so no
+# provider SDK is needed. google-generativeai / ollama / groq /
+# huggingface-hub were removed: they pulled grpcio/google-api-core and made
+# pip backtrack for a long time on Render. redis/celery/slugify/structlog/
+# prometheus-client/psycopg2-binary were also unused (async SQLAlchemy only:
+# asyncpg for PostgreSQL, aiosqlite for local SQLite).
 
-# Database
-sqlalchemy
-alembic
-asyncpg
-aiosqlite
-psycopg2-binary
-
-# Redis & Celery
-redis
-celery
-
-# File Processing
-python-docx
-python-pptx
-pypdf
-pillow
-
-# OCR
-pytesseract
-
-# AI Providers
-httpx
-ollama
-groq
-google-generativeai
-huggingface-hub
-
-# Vector Search: RAG hozir keyword-based (rag.py), embedding kutubxonalari
-# kerak bo'lganda qo'shiladi.
-
-# Utils
-python-slugify
-python-telegram-bot
-python-dotenv
-structlog
-prometheus-client
-
-# Testing
-pytest
-pytest-asyncio
-pytest-cov
-faker
-
-# Type checking
-mypy
-types-python-jose
+fastapi==0.115.6
+uvicorn==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+python-dotenv==1.0.1
+sqlalchemy==2.0.36
+alembic==1.14.0
+asyncpg==0.30.0
+aiosqlite==0.20.0
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+python-multipart==0.0.20
+email-validator==2.2.0
+httpx==0.28.1
+python-docx==1.1.2
+python-pptx==1.0.2
+pypdf==5.4.0
+pillow==11.1.0
+pytesseract==0.3.13
