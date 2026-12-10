@@ -24,12 +24,33 @@ class TokenData(BaseModel):
     type: str  # "access" or "refresh"
 
 
+def _prep_password(password: str) -> bytes:
+    # bcrypt truncates at 72 bytes; pre-hash long passwords with SHA-256 (base64)
+    # so registration/login never crash on long passwords. Applied identically
+    # in hash and verify.
+    import base64, hashlib
+    if len(password.encode("utf-8")) > 72:
+        password = base64.b64encode(hashlib.sha256(password.encode()).digest()).decode()
+    return password.encode("utf-8")
+
+
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
+    try:
+        import bcrypt as _bcrypt
+        return _bcrypt.checkpw(_prep_password(plain_password), hashed_password.encode("utf-8"))
+    except Exception:
+        try:
+            return pwd_context.verify(plain_password, hashed_password)
+        except Exception:
+            return False
 
 
 def get_password_hash(password: str) -> str:
-    return pwd_context.hash(password)
+    try:
+        import bcrypt as _bcrypt
+        return _bcrypt.hashpw(_prep_password(password), _bcrypt.gensalt(rounds=settings.BCRYPT_ROUNDS)).decode("utf-8")
+    except Exception:
+        return pwd_context.hash(password)
 
 
 def create_token(

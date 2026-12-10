@@ -10,11 +10,11 @@ from sqlalchemy import (
     Integer,
     UniqueConstraint,
     Index,
+    JSON,
 )
-from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base
+from app.models.base import Base, UUID
 
 
 class UserRole(str, enum.Enum):
@@ -44,6 +44,9 @@ class User(Base):
         String(20), default=UserTier.FREE, nullable=False
     )
     credits: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    premium_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    mode: Mapped[str] = mapped_column(String(20), default="simple", nullable=False)  # simple | pro
+    telegram_id: Mapped[str | None] = mapped_column(String(30), unique=True, index=True, nullable=True)
     referral_code: Mapped[str] = mapped_column(
         String(20), unique=True, index=True, nullable=False
     )
@@ -242,7 +245,7 @@ class ReferralCampaign(Base):
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(String(1000), nullable=True)
-    reward_config: Mapped[dict] = mapped_column(nullable=False)  # JSON
+    reward_config: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)  # JSON
     start_date: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )

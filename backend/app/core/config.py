@@ -34,34 +34,47 @@ class Settings(BaseSettings):
     CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"
 
     # Security
-    SECRET_KEY: str = Field(..., description "Must be set in .env")
+    SECRET_KEY: str = Field(default="dev-only-change-me-in-production", description="Must be set in .env")
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     BCRYPT_ROUNDS: int = 12
 
     # CORS
-    CORS_ORIGINS: List[str] = ["http://localhost:3000", "http://localhost:8000"]
+    CORS_ORIGINS: List[str] = Field(default_factory=lambda: ["http://localhost:3000", "http://localhost:8000"])
 
     # File Upload
     MAX_FILE_SIZE: int = 50 * 1024 * 1024  # 50MB
     UPLOAD_DIR: str = "./uploads"
-    ALLOWED_EXTENSIONS: List[str] = [
+    ALLOWED_EXTENSIONS: List[str] = Field(default_factory=lambda: [
         ".pdf", ".docx", ".pptx", ".txt", ".md",
         ".jpg", ".jpeg", ".png", ".bmp", ".tiff"
-    ]
+    ])
 
     # AI Providers (API keys optional - free tiers prioritized)
     OLLAMA_BASE_URL: str = "http://localhost:11434"
+    OLLAMA_MODEL: str = "llama3.2"
     GROQ_API_KEY: Optional[str] = None
+    GROQ_MODEL: str = "llama-3.1-8bit-instant"
     GEMINI_API_KEY: Optional[str] = None
+    GEMINI_MODEL: str = "gemini-1.5-flash"
     HUGGINGFACE_API_KEY: Optional[str] = None
+    HUGGINGFACE_MODEL: str = "meta-llama/Llama-3.1-8B-Instruct"
     OPENROUTER_API_KEY: Optional[str] = None
+    OPENROUTER_MODEL: str = "meta-llama/llama-3.3-70b-instruct:free"
+    # Demo provider is used ONLY when no real provider is configured/available.
+    # Its output is always labelled ai_mode="demo" — never presented as real AI.
+    AI_ALLOW_DEMO: bool = True
+
+    # First admin (created on startup if both are set in .env)
+    ADMIN_EMAIL: Optional[str] = None
+    ADMIN_PASSWORD: Optional[str] = None
+    ADMIN_FULL_NAME: str = "Administrator"
 
     # AI Provider Priority (free tiers first)
-    AI_PROVIDER_PRIORITY: List[str] = [
+    AI_PROVIDER_PRIORITY: List[str] = Field(default_factory=lambda: [
         "ollama", "groq", "gemini", "huggingface", "openrouter"
-    ]
+    ])
 
     # OCR
     TESSERACT_CMD: str = "tesseract"
@@ -101,6 +114,7 @@ class Settings(BaseSettings):
     # Telegram Bot
     TELEGRAM_BOT_TOKEN: Optional[str] = None
     TELEGRAM_WEBHOOK_URL: Optional[str] = None
+    TELEGRAM_BOT_USERNAME: Optional[str] = None
 
 
 @lru_cache()
