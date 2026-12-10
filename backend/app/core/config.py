@@ -1,0 +1,108 @@
+from functools import lru_cache
+from typing import List, Optional
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    # App
+    APP_NAME: str = "ZIYO+"
+    APP_VERSION: str = "1.0.0"
+    DEBUG: bool = False
+    API_V1_PREFIX: str = "/api/v1"
+
+    # Server
+    HOST: str = "0.0.0.0"
+    PORT: int = 8000
+
+    # Database
+    DATABASE_URL: str = "sqlite+aiosqlite:///./ziyo.db"
+    DATABASE_ECHO: bool = False
+
+    # Redis
+    REDIS_URL: str = "redis://localhost:6379/0"
+
+    # Celery
+    CELERY_BROKER_URL: str = "redis://localhost:6379/1"
+    CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"
+
+    # Security
+    SECRET_KEY: str = Field(..., description "Must be set in .env")
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    BCRYPT_ROUNDS: int = 12
+
+    # CORS
+    CORS_ORIGINS: List[str] = ["http://localhost:3000", "http://localhost:8000"]
+
+    # File Upload
+    MAX_FILE_SIZE: int = 50 * 1024 * 1024  # 50MB
+    UPLOAD_DIR: str = "./uploads"
+    ALLOWED_EXTENSIONS: List[str] = [
+        ".pdf", ".docx", ".pptx", ".txt", ".md",
+        ".jpg", ".jpeg", ".png", ".bmp", ".tiff"
+    ]
+
+    # AI Providers (API keys optional - free tiers prioritized)
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+    GROQ_API_KEY: Optional[str] = None
+    GEMINI_API_KEY: Optional[str] = None
+    HUGGINGFACE_API_KEY: Optional[str] = None
+    OPENROUTER_API_KEY: Optional[str] = None
+
+    # AI Provider Priority (free tiers first)
+    AI_PROVIDER_PRIORITY: List[str] = [
+        "ollama", "groq", "gemini", "huggingface", "openrouter"
+    ]
+
+    # OCR
+    TESSERACT_CMD: str = "tesseract"
+    TESSERACT_LANG: str = "uzb+rus+eng"
+
+    # Referral
+    REFERRAL_CODE_LENGTH: int = 8
+    REFERRAL_REWARD_CREDITS: int = 100
+    REFERRAL_REWARD_PREMIUM_DAYS: int = 7
+    MAX_REFERRALS_PER_USER: int = 100
+
+    # Premium
+    PREMIUM_MONTHLY_CREDITS: int = 1000
+    FREE_DAILY_CREDITS: int = 50
+    FREE_TOTAL_CREDITS: int = 200
+
+    # Service Credits Cost
+    ESSAY_CREDITS: int = 50
+    PRESENTATION_CREDITS: int = 50
+    EXAM_CREDITS: int = 30
+    TUTOR_CREDITS_PER_MSG: int = 5
+    SUBJECT_CHAT_CREDITS_PER_MSG: int = 10
+    SPELL_CHECK_CREDITS: int = 10
+
+    # Rate Limiting
+    RATE_LIMIT_PER_MINUTE: int = 100
+    RATE_LIMIT_PER_HOUR: int = 1000
+
+    # Pagination
+    DEFAULT_PAGE_SIZE: int = 20
+    MAX_PAGE_SIZE: int = 100
+
+    # Monitoring
+    ENABLE_METRICS: bool = True
+    LOG_LEVEL: str = "INFO"
+
+    # Telegram Bot
+    TELEGRAM_BOT_TOKEN: Optional[str] = None
+    TELEGRAM_WEBHOOK_URL: Optional[str] = None
+
+
+@lru_cache()
+def get_settings() -> Settings:
+    return Settings()
