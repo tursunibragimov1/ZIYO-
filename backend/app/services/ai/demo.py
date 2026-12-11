@@ -17,6 +17,10 @@ def _extract_topic(prompt: str) -> str:
     m = re.search(r"[Tt]opic[:\s]+(.+)", prompt)
     if m:
         return m.group(1).strip().split("\n")[0][:200]
+    # Tutor / subject-chat prompts: "Savol: ..." — use the question as topic
+    m = re.search(r"Savol[:\s]+(.+)", prompt, re.S)
+    if m:
+        return m.group(1).strip().split("\n")[0][:200]
     return "tanlangan mavzu"
 
 

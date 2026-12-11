@@ -60,3 +60,8 @@ def extract_text_pages(path: Path, ext: str) -> list[tuple[int, str]]:
         except Exception as e:
             raise RuntimeError(f"DOCX o'qib bo'lmadi: {e}")
     raise RuntimeError(f"Qo'llab-quvvatlanmaydigan format: {ext}")
+
+
+def ocr_available() -> bool:
+    """True if the Tesseract binary is installed (image OCR possible)."""
+    return shutil.which(settings.TESSERACT_CMD) is not None

@@ -24,6 +24,7 @@ DEFAULTS: dict[str, int] = {
     "subject_chat_credits": settings.SUBJECT_CHAT_CREDITS_PER_MSG,
     "max_referrals_per_user": settings.MAX_REFERRALS_PER_USER,
     "free_max_subjects": settings.FREE_MAX_SUBJECTS,
+    "bot_free_credits": settings.BOT_FREE_CREDITS,
 }
 
 

@@ -119,6 +119,10 @@ class Settings(BaseSettings):
     TELEGRAM_BOT_TOKEN: Optional[str] = None
     TELEGRAM_WEBHOOK_URL: Optional[str] = None
     TELEGRAM_BOT_USERNAME: Optional[str] = None
+    # Bot polling himoyasi: bir vaqtda faqat bitta nusxa (lock fayl)
+    BOT_LOCK_FILE: str = "./ziyo_bot.lock"
+    # Bot foydalanuvchisi uchun boshlang'ich kredit (DB settings dan ham o'zgartiriladi)
+    BOT_FREE_CREDITS: int = 200
 
 
 @lru_cache()

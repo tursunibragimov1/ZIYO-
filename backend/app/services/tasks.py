@@ -39,6 +39,9 @@ async def run_task(task_id: UUID, runner) -> None:
         task = (await db.execute(select(Task).where(Task.id == task_id))).scalar_one_or_none()
         if task is None:
             return
+        # Already finished (e.g. duplicate retry scheduled) — do not re-run.
+        if task.status == TaskStatus.SUCCEEDED:
+            return
         task.status = TaskStatus.RUNNING
         task.started_at = datetime.now(UTC)
         await db.commit()
