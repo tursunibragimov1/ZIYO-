@@ -29,6 +29,7 @@ from app.core.config import get_settings
 from app.core.database import async_session_maker, close_db, init_db
 from app.services import seed as seed_service
 from app.services.ai.registry import provider_statuses
+from app.services.telegram_bot import bot_status, start_telegram_bot, stop_telegram_bot
 
 settings = get_settings()
 logging.basicConfig(level=getattr(logging, settings.LOG_LEVEL, logging.INFO))
@@ -59,8 +60,14 @@ async def lifespan(app: FastAPI):
     async with async_session_maker() as db:
         await seed_service.seed(db)
     logger.info("ZIYO+ started. AI providers: %s", provider_statuses())
-    yield
-    await close_db()
+    # Telegram bot polling — FastAPI bilan bitta jarayonda, parallel.
+    # Token yo'q/xato bo'lsa ham veb API ishlayveradi (bot None qaytaradi).
+    bot_app = await start_telegram_bot()
+    try:
+        yield
+    finally:
+        await stop_telegram_bot(bot_app)
+        await close_db()
 
 
 app = FastAPI(title=settings.APP_NAME, version=settings.APP_VERSION, lifespan=lifespan)
@@ -92,6 +99,7 @@ async def health():
         "database": scheme,
         "ai_mode": "real" if real else "demo",
         "ai_providers_configured": [p["provider"] for p in real],
+        "telegram_bot": bot_status(),
     }
 
 

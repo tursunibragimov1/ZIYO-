@@ -1,8 +1,13 @@
-# Render Blueprint — ZIYO+ backend (FastAPI)
+# Render Blueprint — ZIYO+ backend (FastAPI) + Telegram bot (bitta jarayon)
 # Service Root Directory is the REPO ROOT (empty in the dashboard), so:
 #   Build Command:  pip install -r requirements.txt   (root file forwards to backend/requirements.txt)
 #   Start Command:  uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
 #   PYTHON_VERSION=3.12.8  (also set as env var below; .python-version pins it too)
+# Telegram bot polling FastAPI lifespan ichida boshlanadi
+# (app/services/telegram_bot.py: initialize -> start -> start_polling),
+# shuning uchun alohida bot xizmati/start command kerak emas.
+# MUHIM: TELEGRAM_BOT_TOKEN ni Environment Variables ga kiriting
+# (qiymat hech qachon logga yozilmaydi). Bot holati: GET /health -> telegram_bot.
 # Equivalent alternatives that also work:
 #   - Root Directory = backend  ->  uvicorn app.main:app --host 0.0.0.0 --port $PORT
 #   - Root Directory = repo root -> uvicorn main:app --host 0.0.0.0 --port $PORT  (root main.py shim)
@@ -19,6 +24,10 @@ services:
         sync: false
       - key: SECRET_KEY
         sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: ENABLE_TELEGRAM_BOT
+        value: "true"
       - key: GROQ_API_KEY
         sync: false
       - key: GEMINI_API_KEY

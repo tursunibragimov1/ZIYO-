@@ -1,3 +1,5 @@
-python-telegram-bot
-httpx
-python-dotenv
+# ZIYO+ bot (alohida jarayon rejimi) — backend bilan bir xil muhit kerak,
+# chunki bot bot_service ni to'g'ridan-to'g'ri chaqiradi (HTTP emas).
+# Asosiy hosting rejimida bot FastAPI jarayonining o'zida ishlaydi va
+# backend/requirements.txt yetarli (python-telegram-bot o'sha yerda ham bor).
+-r ../backend/requirements.txt

@@ -30,3 +30,4 @@ python-pptx==1.0.2
 pypdf==5.4.0
 pillow==11.1.0
 pytesseract==0.3.13
+python-telegram-bot==21.6

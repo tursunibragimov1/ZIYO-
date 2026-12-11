@@ -117,10 +117,14 @@ class Settings(BaseSettings):
 
     # Telegram Bot
     TELEGRAM_BOT_TOKEN: Optional[str] = None
+    # Bot polling FastAPI bilan bitta jarayonda ishlaydi (lifespan).
+    # false bo'lsa bot ishga tushmaydi, veb API baribir ishlaydi.
+    ENABLE_TELEGRAM_BOT: bool = True
     TELEGRAM_WEBHOOK_URL: Optional[str] = None
     TELEGRAM_BOT_USERNAME: Optional[str] = None
     # Bot polling himoyasi: bir vaqtda faqat bitta nusxa (lock fayl)
     BOT_LOCK_FILE: str = "./ziyo_bot.lock"
+    # Botni alohida jarayonda ishlatishda (telegram-bot/) ham shu lock ishlatiladi
     # Bot foydalanuvchisi uchun boshlang'ich kredit (DB settings dan ham o'zgartiriladi)
     BOT_FREE_CREDITS: int = 200
 
