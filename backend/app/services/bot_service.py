@@ -604,7 +604,9 @@ async def upload_material(telegram_id: int, subject_id: UUID, filename: str,
     """Material yuklash: faylni saqlash, matn ajratish, RAG indekslash."""
     ext = Path(filename).suffix.lower()
     if ext not in settings.ALLOWED_EXTENSIONS:
-        raise BotError(f"Ruxsat etilmagan fayl turi: {ext or 'noma'lum'}. Ruxsat: {', '.join(settings.ALLOWED_EXTENSIONS)}")
+        ext_text = ext or "noma'lum"
+        allowed_text = ", ".join(settings.ALLOWED_EXTENSIONS)
+        raise BotError(f"Ruxsat etilmagan fayl turi: {ext_text}. Ruxsat: {allowed_text}")
     if len(content) > settings.MAX_FILE_SIZE:
         raise BotError("Fayl hajmi juda katta (maks 50MB).")
     if not content:
@@ -802,7 +804,9 @@ async def process_exam_file(telegram_id: int, filename: str, content: bytes,
     """PDF/rasmdan savollar ajratish (OCR + heuristic parser)."""
     ext = Path(filename).suffix.lower()
     if ext not in settings.ALLOWED_EXTENSIONS:
-        raise BotError(f"Ruxsat etilmagan fayl turi: {ext or 'noma'lum'}. Ruxsat: {', '.join(settings.ALLOWED_EXTENSIONS)}")
+        ext_text = ext or "noma'lum"
+        allowed_text = ", ".join(settings.ALLOWED_EXTENSIONS)
+        raise BotError(f"Ruxsat etilmagan fayl turi: {ext_text}. Ruxsat: {allowed_text}")
     if len(content) > settings.MAX_FILE_SIZE:
         raise BotError("Fayl hajmi juda katta (maks 50MB).")
     if not content:

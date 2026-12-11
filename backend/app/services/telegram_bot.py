@@ -159,7 +159,8 @@ async def _watch_task(bot, chat_id: int, telegram_id: int, task_id) -> None:
                     await bot.send_document(chat_id=chat_id, document=fh, filename=path.name)
                 return
             if "failed" in status:
-                await bot.send_message(chat_id, f"❌ Xato: {st.get('error_message') or 'noma'lum xato'}")
+                err_text = st.get('error_message') or "noma'lum xato"
+                await bot.send_message(chat_id, f"❌ Xato: {err_text}")
                 return
             if "waiting" in status:
                 await bot.send_message(chat_id, "⏳ Bepul AI kvotasi tugadi — vazifa WAITING holatida. Kvota bo'shagach avtomatik davom etadi.")
@@ -385,9 +386,10 @@ async def _finish_exam(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     lines = [f"🏁 Test yakunlandi!\nNatija: {res['score_percent']}% ({res['correct']}/{res['total']} to'g'ri)"]
     for d in res["details"]:
         if not d["is_correct"]:
+            correct_text = d.get('correct_answer') or "faylda ko'rsatilmagan"
             lines.append(
                 f"\n❌ Noto'g'ri: {d.get('given') or '—'}"
-                f"\n✅ To'g'ri javob: {d.get('correct_answer') or 'faylda ko'rsatilmagan'}"
+                f"\n✅ To'g'ri javob: {correct_text}"
                 + (f"\n💡 {d['explanation']}" if d.get("explanation") else "")
             )
     await _send(update, "\n".join(lines), reply_markup=main_keyboard())
