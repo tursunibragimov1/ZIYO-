@@ -154,3 +154,52 @@ async def test_telegram_bot_disabled(monkeypatch):
     from app.services import telegram_bot
     monkeypatch.setattr(telegram_bot.settings, "ENABLE_TELEGRAM_BOT", False)
     assert await telegram_bot.start_telegram_bot() is None
+
+
+def test_main_keyboard_is_reply_keyboard():
+    """Asosiy menyu pastki ReplyKeyboardMarkup bo'lishi kerak (inline emas)."""
+    from telegram import ReplyKeyboardMarkup
+
+    from app.services import telegram_bot
+
+    kb = telegram_bot.main_keyboard()
+    assert isinstance(kb, ReplyKeyboardMarkup)
+    assert kb.resize_keyboard is True
+    texts = [btn.text for row in kb.keyboard for btn in row]
+    assert texts == [
+        telegram_bot.BTN_SUBJECTS,
+        telegram_bot.BTN_TUTOR,
+        telegram_bot.BTN_REFERRAL,
+        telegram_bot.BTN_PROFILE,
+        telegram_bot.BTN_SETTINGS,
+    ]
+    # Ichki bo'lim klaviaturasi faqat 🏠 tugmasidan iborat
+    home_texts = [btn.text for row in telegram_bot.home_keyboard().keyboard for btn in row]
+    assert home_texts == [telegram_bot.BTN_HOME]
+
+
+@pytest.mark.asyncio
+async def test_on_text_home_button_shows_main_menu(telegram_id):
+    """'🏠 Asosiy menyu' matni bosilsa asosiy menyu (reply klaviatura) chiqishi kerak."""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from app.services import telegram_bot
+
+    sent = []
+
+    async def fake_send_message(text, reply_markup=None, **kwargs):
+        sent.append((text, reply_markup))
+
+    chat = SimpleNamespace(send_message=fake_send_message)
+    update = SimpleNamespace(
+        effective_message=SimpleNamespace(text=telegram_bot.BTN_HOME),
+        effective_chat=chat,
+        effective_user=SimpleNamespace(id=telegram_id),
+    )
+    context = SimpleNamespace(user_data={"awaiting": "tutor_question"})
+    await telegram_bot.on_text(update, context)
+    assert sent, "xabar yuborilmadi"
+    assert sent[-1][1] is not None
+    assert sent[-1][1].keyboard[0][0].text == telegram_bot.BTN_SUBJECTS
+    assert "awaiting" not in context.user_data

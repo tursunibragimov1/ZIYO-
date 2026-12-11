@@ -23,7 +23,13 @@ import logging
 from pathlib import Path
 from uuid import UUID
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram import (
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    KeyboardButton,
+    ReplyKeyboardMarkup,
+    Update,
+)
 from telegram.ext import (
     Application,
     CallbackQueryHandler,
@@ -116,17 +122,51 @@ async def _send(update: Update, text: str, reply_markup=None) -> None:
         )
 
 
-def main_keyboard() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup([
-        [InlineKeyboardButton("📚 Referat va mustaqil ish", callback_data="menu:essay"),
-         InlineKeyboardButton("📊 Taqdimot yaratish", callback_data="menu:presentation")],
-        [InlineKeyboardButton("📝 Imtihon test simulyatori", callback_data="menu:exam"),
-         InlineKeyboardButton("🧠 AI ustoz", callback_data="menu:tutor")],
-        [InlineKeyboardButton("📖 Mening fanlarim", callback_data="menu:subjects"),
-         InlineKeyboardButton("🎁 Referal va bonuslar", callback_data="menu:referral")],
-        [InlineKeyboardButton("👤 Mening profilim", callback_data="menu:profile"),
-         InlineKeyboardButton("⚙️ Sozlamalar", callback_data="menu:settings")],
-    ])
+# Pastki (reply) klaviatura tugmalari matni — on_text shu matnlarni taniydi.
+BTN_SUBJECTS = "📖 Mening fanlarim"
+BTN_TUTOR = "🧠 AI ustoz"
+BTN_REFERRAL = "🎁 Referal"
+BTN_PROFILE = "👤 Profil"
+BTN_SETTINGS = "⚙️ Sozlamalar"
+BTN_HOME = "🏠 Asosiy menyu"
+
+
+def main_keyboard() -> ReplyKeyboardMarkup:
+    """Asosiy menyu: yozish joyi ustidagi pastki klaviatura (resize=True)."""
+    return ReplyKeyboardMarkup(
+        [
+            [KeyboardButton(BTN_SUBJECTS), KeyboardButton(BTN_TUTOR)],
+            [KeyboardButton(BTN_REFERRAL), KeyboardButton(BTN_PROFILE)],
+            [KeyboardButton(BTN_SETTINGS)],
+        ],
+        resize_keyboard=True,
+    )
+
+
+def home_keyboard() -> ReplyKeyboardMarkup:
+    """Ichki bo'limlar uchun: pastda faqat 'Asosiy menyu' tugmasi."""
+    return ReplyKeyboardMarkup(
+        [[KeyboardButton(BTN_HOME)]],
+        resize_keyboard=True,
+    )
+
+
+async def _send_inner(update: Update, text: str, inline_markup=None) -> None:
+    """Ichki bo'lim xabari: inline tugmalar bo'lsa ular, keyin pastda 🏠 klaviatura.
+
+    Telegram bitta xabarda ham inline, ham reply klaviaturani ko'rsatmaydi,
+    shuning uchun reply klaviatura alohida xabar bilan o'rnatiladi
+    (inline tugmalar oldingi xabarda bosiladigan bo'lib qoladi).
+    """
+    if inline_markup is None:
+        await _send(update, text, reply_markup=home_keyboard())
+    else:
+        await _send(update, text, reply_markup=inline_markup)
+        await _send(
+            update,
+            "🏠 Asosiy menyuga qaytish uchun pastdagi tugmani bosing.",
+            reply_markup=home_keyboard(),
+        )
 
 
 def _spawn(coro) -> asyncio.Task:
@@ -238,7 +278,7 @@ async def credits_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except BotError as e:
         await _send(update, f"⚠️ {e}")
         return
-    await _send(update, f"💎 Kreditlar: {p['credits']} · Tarif: {p['tier']}")
+    await _send(update, f"💎 Kreditlar: {p['credits']} · Tarif: {p['tier']}", reply_markup=main_keyboard())
 
 
 async def referral_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -252,6 +292,7 @@ async def referral_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"🎁 Referal havolangiz:\n{s['referral_link']}\n\n"
         f"Takliflar: {s['total_referrals']} · Mukofotlar: {s['completed_rewards']} · "
         f"Jami kredit: {s['total_credits_earned']}",
+        reply_markup=main_keyboard(),
     )
 
 
@@ -296,7 +337,7 @@ async def admin_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         [InlineKeyboardButton("📋 Vazifalar", callback_data="admin:tasks"),
          InlineKeyboardButton("🧾 Audit jurnali", callback_data="admin:audit")],
     ])
-    await _send(update, "⚙️ Administrator paneli:", reply_markup=kb)
+    await _send_inner(update, "⚙️ Administrator paneli:", kb)
 
 
 # ------------------------------------------------------------------ flows
@@ -308,7 +349,7 @@ async def _answer_tutor(update: Update, question: str) -> None:
         await _send(update, f"⚠️ {e}")
         return
     prefix = "🤖 AI ustoz:\n" if res.get("ai_mode") == "real" else "ℹ️ Demo rejimi (haqiqiy AI sozlanmagan):\n"
-    await _send(update, prefix + (res.get("answer") or ""))
+    await _send_inner(update, prefix + (res.get("answer") or ""))
 
 
 async def _start_essay(update: Update, context: ContextTypes.DEFAULT_TYPE, topic: str) -> None:
@@ -317,7 +358,7 @@ async def _start_essay(update: Update, context: ContextTypes.DEFAULT_TYPE, topic
     except BotError as e:
         await _send(update, f"⚠️ {e}")
         return
-    await _send(update, "📝 Referat tayyorlanmoqda... Tayyor bo'lgach faylni shu yerga yuboraman.")
+    await _send_inner(update, "📝 Referat tayyorlanmoqda... Tayyor bo'lgach faylni shu yerga yuboraman.")
     _spawn(_watch_task(context.bot, update.effective_chat.id, _tg_id(update), task_id))
 
 
@@ -327,7 +368,7 @@ async def _start_presentation(update: Update, context: ContextTypes.DEFAULT_TYPE
     except BotError as e:
         await _send(update, f"⚠️ {e}")
         return
-    await _send(update, "📊 Taqdimot tayyorlanmoqda... Tayyor bo'lgach faylni shu yerga yuboraman.")
+    await _send_inner(update, "📊 Taqdimot tayyorlanmoqda... Tayyor bo'lgach faylni shu yerga yuboraman.")
     _spawn(_watch_task(context.bot, update.effective_chat.id, _tg_id(update), task_id))
 
 
@@ -340,7 +381,7 @@ async def _show_subjects(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     rows = [[InlineKeyboardButton(f"📖 {s['name']} ({s['materials_count']} fayl)",
                                    callback_data=f"subject:{s['id']}")] for s in subjects]
     rows.append([InlineKeyboardButton("➕ Yangi fan yaratish", callback_data="subject_new")])
-    await _send(update, "📖 Mening fanlarim:", reply_markup=InlineKeyboardMarkup(rows))
+    await _send_inner(update, "📖 Mening fanlarim:", InlineKeyboardMarkup(rows))
 
 
 def _subject_keyboard(subject_id: str) -> InlineKeyboardMarkup:
@@ -351,6 +392,7 @@ def _subject_keyboard(subject_id: str) -> InlineKeyboardMarkup:
         [InlineKeyboardButton("📂 Materiallar ro'yxati", callback_data=f"subject_materials:{subject_id}")],
         [InlineKeyboardButton("🗑 Fanni o'chirish", callback_data=f"subject_delete:{subject_id}")],
         [InlineKeyboardButton("⬅️ Fanlar ro'yxati", callback_data="menu:subjects")],
+        [InlineKeyboardButton(BTN_HOME, callback_data="menu:home")],
     ])
 
 
@@ -372,7 +414,7 @@ async def _send_exam_question(update: Update, context: ContextTypes.DEFAULT_TYPE
         await _send(update, text, reply_markup=InlineKeyboardMarkup(rows))
     else:
         context.user_data["awaiting"] = "exam_text_answer"
-        await _send(update, text + "\n\nJavobingizni matn qilib yozing:")
+        await _send_inner(update, text + "\n\nJavobingizni matn qilib yozing:")
 
 
 async def _finish_exam(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -397,8 +439,39 @@ async def _finish_exam(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
 
 # ------------------------------------------------------------------ text / files
 
+async def _show_main_menu(update: Update, text: str = "Quyidagi xizmatlardan birini tanlang:") -> None:
+    await _send(update, text, reply_markup=main_keyboard())
+
+
 async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = (update.effective_message.text or "").strip()
+    # Pastki klaviatura tugmalari matni — awaiting dan oldin tekshiriladi,
+    # aks holda tugma bosilishi kutilayotgan javob sifatida yutilib ketadi.
+    if text == BTN_HOME:
+        context.user_data.pop("awaiting", None)
+        context.user_data.pop("subject_id", None)
+        await _show_main_menu(update)
+        return
+    if text == BTN_SUBJECTS:
+        context.user_data.pop("awaiting", None)
+        await _show_subjects(update, context)
+        return
+    if text == BTN_TUTOR:
+        context.user_data["awaiting"] = "tutor_question"
+        await _send_inner(update, "🧠 Savolingizni yozing:")
+        return
+    if text == BTN_REFERRAL:
+        context.user_data.pop("awaiting", None)
+        await referral_cmd(update, context)
+        return
+    if text == BTN_PROFILE:
+        context.user_data.pop("awaiting", None)
+        await profile_cmd(update, context)
+        return
+    if text == BTN_SETTINGS:
+        context.user_data.pop("awaiting", None)
+        await _show_settings(update)
+        return
     awaiting = context.user_data.pop("awaiting", None)
     tg = _tg_id(update)
     try:
@@ -410,8 +483,8 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await _answer_tutor(update, text)
         elif awaiting == "subject_name":
             res = await bot_service.create_subject(tg, text)
-            await _send(update, f"✅ Fan yaratildi: {res['name']}\nEndi material yuklang:",
-                        reply_markup=_subject_keyboard(res["id"]))
+            await _send_inner(update, f"✅ Fan yaratildi: {res['name']}\nEndi material yuklang:",
+                              _subject_keyboard(res["id"]))
         elif awaiting == "subject_chat":
             sid = context.user_data.pop("subject_id", None)
             if not sid:
@@ -423,10 +496,10 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 src = "\n\n📄 Manbalar:\n" + "\n".join(
                     f"• {s['title']}, {s['page'] or '?'}-sahifa" for s in res["sources"]
                 )
-            await _send(update, res["answer"] + src)
+            await _send_inner(update, res["answer"] + src)
         elif awaiting == "promo_code":
             msg = await bot_service.apply_promo(tg, text)
-            await _send(update, f"🎉 {msg}")
+            await _send_inner(update, f"🎉 {msg}")
         elif awaiting == "exam_text_answer":
             exam = context.user_data.get("exam") or {}
             questions = exam.get("questions") or []
@@ -436,7 +509,7 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 exam["idx"] = idx + 1
                 await _send_exam_question(update, context)
         else:
-            await _send(update, "Quyidagi xizmatlardan birini tanlang:", reply_markup=main_keyboard())
+            await _show_main_menu(update)
     except BotError as e:
         await _send(update, f"⚠️ {e}")
 
@@ -472,6 +545,16 @@ async def on_document(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # ------------------------------------------------------------------ callbacks
 
+async def _show_settings(update: Update) -> None:
+    kb = InlineKeyboardMarkup([
+        [InlineKeyboardButton("🎚 Oddiy rejim", callback_data="mode:simple"),
+         InlineKeyboardButton("🎓 Professional rejim", callback_data="mode:pro")],
+        [InlineKeyboardButton("🎁 Promo-kod ishlatish", callback_data="promo")],
+        [InlineKeyboardButton("🗑 Ma'lumotlarimni o'chirish", callback_data="delete_data")],
+    ])
+    await _send_inner(update, "⚙️ Sozlamalar:", kb)
+
+
 async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
@@ -480,7 +563,11 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_update = update  # _send effective_chat orqali ishlaydi
 
     async def reply(text: str, kb=None):
-        await _send(chat_update, text, reply_markup=kb)
+        # Inline tugmalar bo'lsa — ichki bo'lim (🏠 pastda), bo'lmasa asosiy menyu.
+        if kb is None:
+            await _send(chat_update, text, reply_markup=main_keyboard())
+        else:
+            await _send_inner(chat_update, text, kb)
 
     try:
         if data.startswith("menu:"):
@@ -504,13 +591,11 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             elif section == "profile":
                 await profile_cmd(update, context)
             elif section == "settings":
-                kb = InlineKeyboardMarkup([
-                    [InlineKeyboardButton("🎚 Oddiy rejim", callback_data="mode:simple"),
-                     InlineKeyboardButton("🎓 Professional rejim", callback_data="mode:pro")],
-                    [InlineKeyboardButton("🎁 Promo-kod ishlatish", callback_data="promo")],
-                    [InlineKeyboardButton("🗑 Ma'lumotlarimni o'chirish", callback_data="delete_data")],
-                ])
-                await reply("⚙️ Sozlamalar:", kb)
+                await _show_settings(update)
+            elif section == "home":
+                context.user_data.pop("awaiting", None)
+                context.user_data.pop("subject_id", None)
+                await _show_main_menu(update)
             return
 
         if data.startswith("mode:"):
