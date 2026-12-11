@@ -21,6 +21,7 @@ import pytest_asyncio  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine  # noqa: E402
 
 from app.core.database import Base  # noqa: E402
+import app.models  # noqa: E402,F401 — create_all dan oldin barcha modellar metadata da bo'lsin
 from app.services import seed as seed_service  # noqa: E402
 
 
