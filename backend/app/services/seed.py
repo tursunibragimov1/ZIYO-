@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.security import get_password_hash
 from app.models.service import Service, ServiceType
+from app.models.settings import AppSetting
 from app.models.user import User, UserRole
 from app.services import referral as referral_service, settings_service
 
@@ -22,7 +23,19 @@ DEFAULT_SERVICES = [
 ]
 
 
+DEFAULT_APP_SETTINGS = {
+    "ai_daily_per_user": 5,
+    "ocr_daily_per_user": 2,
+    "global_ai_daily": 150,
+}
+
+
 async def seed(db: AsyncSession) -> None:
+    # AppSetting boshlang'ich qiymatlari — faqat yo'q bo'lsa qo'shiladi (mavjud qiymat buzilmaydi).
+    for key, value in DEFAULT_APP_SETTINGS.items():
+        existing_setting = (await db.execute(select(AppSetting).where(AppSetting.key == key))).scalar_one_or_none()
+        if existing_setting is None:
+            db.add(AppSetting(key=key, value=value))
     for name, slug, stype, desc, cost_key in DEFAULT_SERVICES:
         existing = (await db.execute(select(Service).where(Service.slug == slug))).scalar_one_or_none()
         if existing is None:

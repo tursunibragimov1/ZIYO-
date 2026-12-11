@@ -10,10 +10,11 @@ from app.models.service import (
 )
 from app.models.content import Document, DocumentType, DocumentStatus, Presentation
 from app.models.learning import (
-    Subject, Material, MaterialChunk,
+    Subject, Material, MaterialPage, MaterialChunk,
     ChatSession, ChatMessage,
     Exam, ExamStatus, Question, ExamAttempt,
     AdminAction, SystemLog, AIProviderStatus,
+    UsageDaily, AuditLog,
 )
 
 from app.models.settings import AppSetting
@@ -25,7 +26,8 @@ __all__ = [
     "PromoCode", "PromoCodeUsage", "ReferralCampaign",
     "Service", "ServiceType", "UserServiceUsage", "Task", "TaskStatus",
     "Document", "DocumentType", "DocumentStatus", "Presentation",
-    "Subject", "Material", "MaterialChunk",
+    "Subject", "Material", "MaterialPage", "MaterialChunk",
+    "UsageDaily", "AuditLog",
     "ChatSession", "ChatMessage",
     "Exam", "ExamStatus", "Question", "ExamAttempt",
     "AdminAction", "SystemLog", "AIProviderStatus", "AppSetting",

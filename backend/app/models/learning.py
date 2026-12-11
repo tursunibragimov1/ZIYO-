@@ -1,17 +1,19 @@
 """Learning content models: subjects, materials (RAG), chat, exams/OCR, admin audit."""
 import enum
-from datetime import datetime, UTC
+from datetime import date, datetime, UTC
 from uuid import uuid4
 
 from sqlalchemy import (
     String,
     Boolean,
+    Date,
     DateTime,
     ForeignKey,
     Integer,
     Index,
     Text,
     Float,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -33,7 +35,11 @@ class Subject(Base):
     materials: Mapped[list["Material"]] = relationship("Material", back_populates="subject", cascade="all, delete-orphan")
     chat_sessions: Mapped[list["ChatSession"]] = relationship("ChatSession", back_populates="subject", cascade="all, delete-orphan")
 
-    __table_args__ = (Index("ix_subjects_user", "user_id"),)
+    __table_args__ = (
+        Index("ix_subjects_user", "user_id"),
+        # Bir foydalanuvchida fan nomlari takrorlanmasin (boshqa foydalanuvchi bilan bir xil nom mumkin).
+        UniqueConstraint("user_id", "name", name="uq_subject_user_name"),
+    )
 
 
 class Material(Base):
@@ -42,7 +48,12 @@ class Material(Base):
 
     id: Mapped[UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     subject_id: Mapped[UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("subjects.id"), nullable=False, index=True)
+    # Egasi (Subject.user_id bilan bir xil bo'lishi kerak). Eski insertlar buzilmasligi uchun nullable.
+    user_id: Mapped[UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True, index=True)
     title: Mapped[str] = mapped_column(String(500), nullable=False)
+    # Yangi nomlar; eski title/file_path saqlanadi. Nullable — eski insertlar buzilmasligi uchun.
+    filename: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    storage_path: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     file_path: Mapped[str] = mapped_column(String(1000), nullable=False)
     file_type: Mapped[str] = mapped_column(String(20), nullable=False)  # pdf/docx/txt/md
     page_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -50,9 +61,31 @@ class Material(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False)
 
     subject: Mapped["Subject"] = relationship("Subject", back_populates="materials")
+    user: Mapped["User | None"] = relationship("User")
+    pages: Mapped[list["MaterialPage"]] = relationship("MaterialPage", back_populates="material", cascade="all, delete-orphan", order_by="MaterialPage.page_number")
     chunks: Mapped[list["MaterialChunk"]] = relationship("MaterialChunk", back_populates="material", cascade="all, delete-orphan")
 
-    __table_args__ = (Index("ix_materials_subject", "subject_id"),)
+    __table_args__ = (
+        Index("ix_materials_subject", "subject_id"),
+        Index("ix_materials_user", "user_id"),
+    )
+
+
+class MaterialPage(Base):
+    """Materialning bitta sahifasi matni (sahifa manbasi bilan javob uchun)."""
+    __tablename__ = "material_pages"
+
+    id: Mapped[UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    material_id: Mapped[UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("materials.id"), nullable=False, index=True)
+    page_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+
+    material: Mapped["Material"] = relationship("Material", back_populates="pages")
+
+    __table_args__ = (
+        UniqueConstraint("material_id", "page_number", name="uq_material_page_number"),
+        Index("ix_material_pages_material", "material_id"),
+    )
 
 
 class MaterialChunk(Base):
@@ -179,6 +212,37 @@ class SystemLog(Base):
     message: Mapped[str] = mapped_column(Text, nullable=False)
     context: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False)
+
+
+class UsageDaily(Base):
+    """Kunlik xizmat ishlatilishi (limitlar uchun). (user_id, usage_date, service) unique."""
+    __tablename__ = "usage_daily"
+
+    id: Mapped[UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
+    usage_date: Mapped["date"] = mapped_column(Date, nullable=False)
+    service: Mapped[str] = mapped_column(String(50), nullable=False)
+    count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+    user: Mapped["User"] = relationship("User")
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "usage_date", "service", name="uq_usage_daily_user_date_service"),
+        Index("ix_usage_daily_user_date", "user_id", "usage_date"),
+    )
+
+
+class AuditLog(Base):
+    """Admin/important action audit log."""
+    __tablename__ = "audit_logs"
+
+    id: Mapped[UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    actor_id: Mapped[UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True, index=True)
+    action: Mapped[str] = mapped_column(String(100), nullable=False)
+    details: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False)
+
+    actor: Mapped["User | None"] = relationship("User")
 
 
 class AIProviderStatus(Base):
