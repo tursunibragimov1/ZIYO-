@@ -28,9 +28,12 @@ def safe_filename(name: str) -> str:
 def validate_upload(file: UploadFile) -> str:
     ext = Path(file.filename or "").suffix.lower()
     if ext not in settings.ALLOWED_EXTENSIONS:
+        ext_text = ext or "noma'lum"
+        allowed_text = ", ".join(settings.ALLOWED_EXTENSIONS)
+        detail = f"Ruxsat etilmagan fayl turi: {ext_text}. Ruxsat: {allowed_text}"
         raise HTTPException(
             status_code=400,
-            detail=f"Ruxsat etilmagan fayl turi: {ext or 'noma'lum'}. Ruxsat: {', '.join(settings.ALLOWED_EXTENSIONS)}",
+            detail=detail,
         )
     return ext
 
