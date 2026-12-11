@@ -33,7 +33,7 @@ from app.services import documents as doc_service
 from app.services import files as file_service
 from app.services import ocr as ocr_service
 from app.services import rag as rag_service
-from app.services import settings_service, tasks as task_service
+from app.services import referral as referral_service, settings_service, tasks as task_service
 from app.services.ai.base import QuotaExceeded
 from app.services.ai.registry import get_provider
 from app.services.credits import is_premium_active
@@ -262,8 +262,9 @@ async def get_task(task_id: UUID, db: AsyncSession = Depends(get_db), user: User
         raise HTTPException(status_code=404, detail="Vazifa topilmadi")
     svc = (await db.execute(select(Service).where(Service.id == task.service_id))).scalar_one_or_none()
     return TaskOut(
-        id=task.id, status=str(task.status), service_slug=svc.slug if svc else None,
-        error_message=task.error_message, retry_count=task.retry_count,
+        id=task.id, status=task.status.value if hasattr(task.status, "value") else str(task.status),
+        service_slug=svc.slug if svc else None,
+        error_message=task.error_message, output_data=task.output_data, retry_count=task.retry_count,
         created_at=task.created_at, completed_at=task.completed_at,
     )
 
@@ -303,6 +304,7 @@ async def tutor_ask(payload: TutorAskRequest, db: AsyncSession = Depends(get_db)
         raise HTTPException(status_code=503, detail=f"Barcha bepul AI kvotalari tugadi. Keyinroq urinib ko'ring. ({e})")
     answer = ai.text
     db.add(ChatMessage(session_id=session_id, role="assistant", content=answer, sources=[]))
+    await referral_service.grant_first_use_rewards(db, user)
     await db.commit()
     return ChatResponse(answer=answer, sources=[], session_id=session_id, ai_mode=ai.ai_mode, provider=ai.provider)
 
@@ -311,6 +313,11 @@ async def tutor_ask(payload: TutorAskRequest, db: AsyncSession = Depends(get_db)
 
 @router.post("/services/subjects", response_model=SubjectOut)
 async def create_subject(payload: SubjectCreate, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    if not is_premium_active(user):
+        limit = await settings_service.get_setting(db, "free_max_subjects")
+        cnt = (await db.execute(select(func.count()).select_from(Subject).where(Subject.user_id == user.id))).scalar_one()
+        if int(cnt) >= limit:
+            raise HTTPException(status_code=403, detail=f"Bepul tarifda fanlar limiti: {limit} ta. Premium tarifda ko'proq fan yaratish mumkin.")
     subj = Subject(user_id=user.id, name=payload.name, description=payload.description)
     db.add(subj)
     await db.commit()
@@ -402,6 +409,7 @@ async def subject_chat(subject_id: UUID, payload: SubjectChatRequest, db: AsyncS
             "Men faqat sizning materiallaringizga asoslanaman."
         )
         db.add(ChatMessage(session_id=session_id, role="assistant", content=answer, sources=[]))
+        await referral_service.grant_first_use_rewards(db, user)
         await db.commit()
         return ChatResponse(answer=answer, sources=[], session_id=session_id, ai_mode="none", provider="rag", found_in_materials=False)
 
@@ -419,6 +427,7 @@ async def subject_chat(subject_id: UUID, payload: SubjectChatRequest, db: AsyncS
     answer = ai.text
     src_refs = [SourceRef(material_id=UUID(s["material_id"]), title=s["title"], page=s["page"], snippet=s["snippet"]) for s in sources]
     db.add(ChatMessage(session_id=session_id, role="assistant", content=answer, sources=[s.model_dump(mode="json") for s in src_refs]))
+    await referral_service.grant_first_use_rewards(db, user)
     await db.commit()
     return ChatResponse(answer=answer, sources=src_refs, session_id=session_id, ai_mode=ai.ai_mode, provider=ai.provider, found_in_materials=True)
 
@@ -465,6 +474,7 @@ async def process_exam(file: UploadFile = File(...), title: str = "Yangi imtihon
             correct_answer=q.get("correct_answer"), explanation=q.get("explanation"),
             page_number=q.get("page_number"), question_number=i,
         ))
+    await referral_service.grant_first_use_rewards(db, user)
     await db.commit()
     await db.refresh(exam)
     return ExamOut(id=exam.id, title=exam.title, status=str(exam.status), total_questions=exam.total_questions, created_at=exam.created_at)

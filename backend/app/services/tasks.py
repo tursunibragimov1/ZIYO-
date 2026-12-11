@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import async_session_maker
 from app.models.service import Task, TaskStatus, UserServiceUsage
+from app.models.user import User
 from app.services.ai.base import QuotaExceeded
 from app.services import referral as referral_service
 
@@ -59,9 +60,7 @@ async def run_task(task_id: UUID, runner) -> None:
 
             # Referral: reward only after first successful service use.
             user = (await db.execute(
-                select(__import__("app.models.user", fromlist=["User"]).User).where(
-                    __import__("app.models.user", fromlist=["User"]).User.id == task.user_id
-                )
+                select(User).where(User.id == task.user_id)
             )).scalar_one_or_none()
             if user is not None:
                 await referral_service.grant_first_use_rewards(
@@ -93,6 +92,13 @@ async def run_task(task_id: UUID, runner) -> None:
                 if usage is not None:
                     usage.status = TaskStatus.FAILED
                     usage.error_message = str(e)[:2000]
+                    # Permanently failed task: refund charged credits.
+                    if usage.credits_used:
+                        failed_user = (await db.execute(
+                            select(User).where(User.id == task.user_id)
+                        )).scalar_one_or_none()
+                        if failed_user is not None:
+                            failed_user.credits += usage.credits_used
                 await db.commit()
 
 

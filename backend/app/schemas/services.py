@@ -122,6 +122,7 @@ class TaskOut(BaseModel):
     status: str
     service_slug: Optional[str] = None
     error_message: Optional[str] = None
+    output_data: Optional[dict] = None  # {document_id, ai_mode, ...} on success
     retry_count: int = 0
     created_at: datetime
     completed_at: Optional[datetime] = None

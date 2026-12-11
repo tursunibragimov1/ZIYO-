@@ -70,6 +70,10 @@ class Settings(BaseSettings):
     ADMIN_EMAIL: Optional[str] = None
     ADMIN_PASSWORD: Optional[str] = None
     ADMIN_FULL_NAME: str = "Administrator"
+    # Telegram admin (bot admin paneli uchun). Egasi raqamli Telegram ID sini yozadi.
+    ADMIN_TELEGRAM_ID: Optional[str] = None
+    # Bepul tarif limiti: fanlar soni (DB settings da ham o'zgartirilishi mumkin)
+    FREE_MAX_SUBJECTS: int = 5
 
     # AI Provider Priority (free tiers first)
     AI_PROVIDER_PRIORITY: List[str] = Field(default_factory=lambda: [
